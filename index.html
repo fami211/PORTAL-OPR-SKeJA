@@ -1,0 +1,391 @@
+<!doctype html>
+<html lang="ms">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Portal OPR SKeJA</title>
+
+  <!-- Google Font (clean) -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+
+  <style>
+    :root{
+      --page-width-mm:210mm;
+      --page-height-mm:297mm;
+      --margin-mm:12mm;
+      --font-family: 'Inter', system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+      --border-color:#c9c9c9;
+      --accent:#1f6feb;
+    }
+
+    /* Page wrapper sized for A4 when printing/exporting */
+    body{
+      margin:0;
+      padding:20px;
+      background: #f4f6f8;
+      font-family: var(--font-family);
+      color:#111;
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+      font-size:14px;
+      line-height:1.35;
+    }
+
+    .app {
+      max-width:900px;
+      margin:18px auto;
+    }
+
+    header {
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+      margin-bottom:12px;
+    }
+    header h1{
+      font-size:18px;
+      margin:0;
+      font-weight:600;
+    }
+    header p { margin:0; font-size:13px; color:#555; }
+
+    /* The A4 visual preview (and the element we capture for PDF) */
+    .a4 {
+      background: white;
+      border:1px solid #e0e0e0;
+      box-shadow: 0 6px 18px rgba(20,30,50,0.06);
+      padding: calc(var(--margin-mm) / 2);
+      /* Use mm units for more predictable print scaling */
+      width: calc(210mm - var(--margin-mm));
+      min-height: calc(297mm - var(--margin-mm));
+      margin: 0 auto 20px;
+      box-sizing: border-box;
+    }
+
+    /* Table layout: 2-column, 11 rows */
+    .report-table {
+      width:100%;
+      border-collapse: collapse;
+      margin-bottom:14px;
+    }
+    .report-table td {
+      border:1px solid var(--border-color);
+      padding:10px 12px;
+      vertical-align: top;
+      font-size:13px;
+    }
+    .report-table .label {
+      width:38%;
+      background: #fbfbfb;
+      font-weight:600;
+      color:#222;
+      padding-right:8px;
+      letter-spacing:0.2px;
+    }
+    .report-table .field {
+      width:62%;
+      background: #fff;
+    }
+
+    /* Inputs */
+    input[type="text"], input[type="number"], input[type="date"], textarea {
+      width:100%;
+      box-sizing:border-box;
+      border:1px solid #d7d7d7;
+      padding:8px 10px;
+      font-size:13px;
+      border-radius:4px;
+      font-family:inherit;
+    }
+    textarea { min-height:64px; resize:vertical; }
+
+    /* File upload area */
+    .images-area {
+      margin-top:10px;
+    }
+    .images-grid {
+      display:grid;
+      grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+      gap:10px;
+      margin-top:10px;
+    }
+    .images-grid .img-wrap{
+      border:1px solid #e6e6e6;
+      padding:6px;
+      background:#fff;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      min-height:80px;
+      overflow:hidden;
+    }
+    .images-grid img{
+      max-width:100%;
+      max-height:100%;
+      object-fit:contain;
+      display:block;
+    }
+
+    /* Buttons */
+    .controls {
+      display:flex;
+      gap:8px;
+      align-items:center;
+      margin-bottom:10px;
+    }
+    button {
+      background:var(--accent);
+      color:white;
+      border:none;
+      padding:8px 12px;
+      border-radius:6px;
+      font-weight:600;
+      cursor:pointer;
+      font-size:14px;
+    }
+    button.ghost {
+      background:transparent;
+      color:var(--accent);
+      border:1px solid #c7d7ff;
+      font-weight:600;
+    }
+
+    .note {
+      font-size:12px;
+      color:#666;
+      margin-left:6px;
+    }
+
+    /* Responsive: shrink A4 preview on small screens */
+    @media (max-width:980px){
+      .a4 { width: calc(100% - 40px); min-height: auto; }
+      body { padding:12px; }
+    }
+
+    /* Print rules to preserve A4 shape if printing */
+    @media print {
+      body { background:white; padding:0; }
+      .app { box-shadow:none; margin:0; }
+      .a4 { box-shadow:none; border:none; width:100%; padding:12mm; }
+      button, .controls { display:none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div>
+        <h1>Portal OPR SKeJA</h1>
+        <p>Borang laporan OPR — format 2 lajur × 11 baris</p>
+      </div>
+      <div class="controls">
+        <button id="generatePdfBtn">Jana PDF</button>
+        <button id="clearBtn" class="ghost" title="Kosongkan borang">Kosongkan</button>
+      </div>
+    </header>
+
+    <!-- This is the element captured for PDF -->
+    <main id="capture" class="a4" role="main" aria-label="Laporan OPR">
+      <table class="report-table" aria-hidden="false">
+        <tbody>
+          <tr>
+            <td class="label">Nama Program/Aktiviti</td>
+            <td class="field"><input id="namaProgram" type="text" placeholder="Masukkan nama program/aktiviti"></td>
+          </tr>
+          <tr>
+            <td class="label">Tarikh</td>
+            <td class="field"><input id="tarikh" type="date"></td>
+          </tr>
+          <tr>
+            <td class="label">Tempat</td>
+            <td class="field"><input id="tempat" type="text" placeholder="Lokasi"></td>
+          </tr>
+          <tr>
+            <td class="label">Sasaran</td>
+            <td class="field"><input id="sasaran" type="text" placeholder="Contoh: Murid Tahun 3-6"></td>
+          </tr>
+          <tr>
+            <td class="label">Anjuran</td>
+            <td class="field"><input id="anjuran" type="text" placeholder="Nama pihak penganjur"></td>
+          </tr>
+          <tr>
+            <td class="label">Kehadiran Murid</td>
+            <td class="field"><input id="kehadiranMurid" type="number" min="0" placeholder="Jumlah murid"></td>
+          </tr>
+          <tr>
+            <td class="label">Kehadiran Guru</td>
+            <td class="field"><input id="kehadiranGuru" type="number" min="0" placeholder="Jumlah guru"></td>
+          </tr>
+          <tr>
+            <td class="label">Objektif</td>
+            <td class="field"><textarea id="objektif" placeholder="Nyatakan objektif program"></textarea></td>
+          </tr>
+          <tr>
+            <td class="label">Ringkasan Program</td>
+            <td class="field"><textarea id="ringkasan" placeholder="Ringkasan aktiviti, aktiviti penting, pencapaian"></textarea></td>
+          </tr>
+          <tr>
+            <td class="label">Disediakan oleh</td>
+            <td class="field"><input id="disediakan" type="text" placeholder="NAMA (akan jadi HURUF BESAR)"></td>
+          </tr>
+          <tr>
+            <td class="label">Jawatan</td>
+            <td class="field"><input id="jawatan" type="text" placeholder="Jawatan penyedia"></td>
+          </tr>
+        </tbody>
+      </table>
+
+      <!-- Gambar upload & preview (below table) -->
+      <section class="images-area" aria-label="Gambar">
+        <label for="imagesInput" style="font-weight:600">Gambar (muat naik satu atau lebih):</label>
+        <div style="display:flex;gap:8px;align-items:center;margin-top:6px;">
+          <input id="imagesInput" type="file" accept="image/*" multiple>
+          <span class="note">Gambar akan dipaparkan di bawah dan diskalakan untuk muat A4.</span>
+        </div>
+
+        <div id="imagesGrid" class="images-grid" style="margin-top:12px;"></div>
+      </section>
+
+      <!-- Footer area for spacing -->
+      <div style="margin-top:18px; font-size:12px; color:#666;">
+        <div>Portal OPR SKeJA — Laporan program</div>
+      </div>
+    </main>
+
+    <div style="text-align:center; margin-top:8px; color:#666; font-size:12px;">
+      Tip: Isi borang dan klik <strong>Jana PDF</strong> untuk simpan/print. Gambar auto-scale supaya muat dalam satu muka surat A4.
+    </div>
+  </div>
+
+  <!-- External libraries: html2canvas and jsPDF via CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+  <script>
+    // Short aliases
+    const { jsPDF } = window.jspdf;
+
+    // Elements
+    const imagesInput = document.getElementById('imagesInput');
+    const imagesGrid = document.getElementById('imagesGrid');
+    const generateBtn = document.getElementById('generatePdfBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const captureEl = document.getElementById('capture');
+    const disediakanInput = document.getElementById('disediakan');
+
+    // Make 'disediakan' uppercase automatically while typing
+    disediakanInput.addEventListener('input', (e) => {
+      const pos = e.target.selectionStart;
+      e.target.value = e.target.value.toUpperCase();
+      // restore cursor (best-effort)
+      try { e.target.setSelectionRange(pos, pos); } catch (err) {}
+    });
+
+    // Image upload preview
+    let loadedImages = []; // store File objects and dataURLs
+    imagesInput.addEventListener('change', (e) => {
+      const files = Array.from(e.target.files || []);
+      if (!files.length) return;
+      imagesGrid.innerHTML = '';
+      loadedImages = [];
+      files.forEach((file, idx) => {
+        if (!file.type.startsWith('image/')) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const dataURL = ev.target.result;
+          loadedImages.push({ file, dataURL });
+          const wrap = document.createElement('div');
+          wrap.className = 'img-wrap';
+          const img = document.createElement('img');
+          img.src = dataURL;
+          img.alt = file.name || ('image-'+idx);
+          wrap.appendChild(img);
+          imagesGrid.appendChild(wrap);
+        };
+        reader.readAsDataURL(file);
+      });
+    });
+
+    // Clear form
+    clearBtn.addEventListener('click', () => {
+      document.querySelectorAll('#capture input[type="text"], #capture input[type="number"], #capture textarea').forEach(i => i.value = '');
+      document.getElementById('tarikh').value = '';
+      imagesGrid.innerHTML = '';
+      imagesInput.value = '';
+    });
+
+    // PDF generation
+    generateBtn.addEventListener('click', async () => {
+      generateBtn.disabled = true;
+      generateBtn.textContent = 'Sedang menjana...';
+
+      // Ensure fonts render crisp: temporarily increase scale
+      // Use html2canvas to capture the DOM node (captureEl)
+      try {
+        // Options for html2canvas
+        const scale = Math.min(2, window.devicePixelRatio || 1); // use DPR up to 2 for quality
+        const canvas = await html2canvas(captureEl, {
+          scale: scale,
+          useCORS: true,
+          allowTaint: true,
+          logging: false,
+          backgroundColor: '#ffffff' // ensure white background
+        });
+
+        // Create image from canvas
+        const imgData = canvas.toDataURL('image/jpeg', 0.95);
+
+        // Setup jsPDF A4 portrait in mm
+        const pdf = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' });
+        const pageWidth = pdf.internal.pageSize.getWidth();
+        const pageHeight = pdf.internal.pageSize.getHeight();
+        const margin = 10; // mm margin
+
+        // Calculate image dimensions in mm
+        // canvas.width and height are in px; convert px to mm via ratio using canvas.width/canvas.height
+        // We'll fit width = pageWidth - 2*margin
+        const imgProps = {
+          widthPx: canvas.width,
+          heightPx: canvas.height,
+        };
+        const pdfImgWidth = pageWidth - margin * 2;
+        const pdfImgHeight = (imgProps.heightPx * pdfImgWidth) / imgProps.widthPx;
+
+        // If height exceeds pageHeight - margins, scale down
+        let finalWidth = pdfImgWidth;
+        let finalHeight = pdfImgHeight;
+        if (finalHeight > pageHeight - margin * 2) {
+          const scaleDown = (pageHeight - margin * 2) / finalHeight;
+          finalWidth = finalWidth * scaleDown;
+          finalHeight = finalHeight * scaleDown;
+        }
+
+        // Center vertically & horizontally
+        const x = (pageWidth - finalWidth) / 2;
+        const y = (pageHeight - finalHeight) / 2;
+
+        // Add image to PDF
+        pdf.addImage(imgData, 'JPEG', x, y, finalWidth, finalHeight);
+
+        // Save/download
+        const fileName = `Laporan-OPR-${document.getElementById('namaProgram').value || 'program'}.pdf`;
+        pdf.save(fileName);
+
+      } catch (err) {
+        console.error('PDF generation error:', err);
+        alert('Ralat semasa menjana PDF. Sila cuba lagi.');
+      } finally {
+        generateBtn.disabled = false;
+        generateBtn.textContent = 'Jana PDF';
+      }
+    });
+
+    // Accessibility: allow Enter on buttons
+    document.querySelectorAll('button').forEach(b => b.addEventListener('keyup', (e) => {
+      if (e.key === 'Enter') b.click();
+    }));
+
+  </script>
+</body>
+</html>
